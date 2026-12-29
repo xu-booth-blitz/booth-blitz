@@ -8,6 +8,7 @@
 <style>
   :root{--bg:#070b18;--panel:#101830;--line:#26356b;--text:#f4f7ff;--muted:#a9b6dd;--cyan:#39d5ff;--pink:#ff4d8d;--gold:#ffd166;--green:#3dff9e}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
   body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#1b2a63,transparent),var(--bg);color:var(--text);user-select:none}
   main{max-width:980px;margin:0 auto;padding:20px}
   header{display:flex;justify-content:space-between;gap:16px;align-items:end;flex-wrap:wrap}
@@ -61,6 +62,8 @@
   button:focus-visible,.target:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
   .legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);margin-top:12px}.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
   #toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:#000a;border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-weight:800;z-index:4;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :fullscreen #arena{height:calc(100vh - 250px)}
   @media(max-width:680px){.hud{grid-template-columns:repeat(3,1fr)}#arena{min-height:420px}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -69,7 +72,7 @@
 <main>
   <header>
     <div><h1>BOOTH <span>BLITZ</span></h1><p class="sub">A 45-second aim arena built for event booths: one tap to start, big targets, instant rank. Hit blue targets, chase gold, never touch the ✕ decoys.</p></div>
-    <div class="row"><button id="startBtn">▶ Start run</button><button id="pauseBtn" class="secondary" disabled>Pause</button><button id="soundBtn" class="secondary" aria-pressed="true">Sound: on</button></div>
+    <div class="row"><button id="startBtn">▶ Start run</button><button id="pauseBtn" class="secondary" disabled>Pause</button><button id="soundBtn" class="secondary" aria-pressed="true">Sound: on</button><button id="fsBtn" class="secondary" aria-pressed="false">⛶ Fullscreen</button></div>
   </header>
 
   <section class="hud" aria-label="Game status">
@@ -83,6 +86,7 @@
 
   <section id="arena" aria-label="Aim arena">
     <div id="toast" role="status"></div>
+    <div id="srLive" class="sr-only" aria-live="polite"></div>
     <div class="overlay" id="overlay">
       <div class="attract" id="attract" aria-hidden="true"></div>
       <div id="overlayBody">
@@ -107,7 +111,7 @@
     </div>
   </section>
 
-  <div class="legend"><span><i class="dot" style="background:var(--cyan)"></i>Target +100</span><span><i class="dot" style="background:var(--gold)"></i>Gold +300</span><span><i class="dot" style="background:var(--pink)"></i>Decoy −250</span><span>Combo bonus: every 5-hit streak adds +50 per hit.</span><span>Keys: Space start · P pause</span></div>
+  <div class="legend"><span><i class="dot" style="background:var(--cyan)"></i>Target +100</span><span><i class="dot" style="background:var(--gold)"></i>Gold +300</span><span><i class="dot" style="background:var(--pink)"></i>Decoy −250</span><span>Combo bonus: every 5-hit streak adds +50 per hit.</span><span>Keys: Space start · F fullscreen · P pause</span></div>
 </main>
 <script>
 "use strict";
@@ -242,6 +246,7 @@ function finish(){
   $("overlayTitle").textContent=label;
   $("newBest").hidden=!isBest;
   $("overlayText").textContent="Screenshot your rank, save your initials, or run it back.";
+  $("srLive").textContent="Run finished. Rank "+letter+", "+label+". Score "+score+", "+hits+" hits.";
   $("stScore").textContent=score;$("stHits").textContent=hits;
   $("stAcc").textContent=shots?Math.round(hits/shots*100)+"%":"—";
   $("stStreak").textContent=maxStreak;$("stGold").textContent=goldHits;
@@ -260,6 +265,17 @@ $("initialsForm").addEventListener("submit",e=>{
   localStorage.setItem("boothBlitzBoard",JSON.stringify(board));
   $("initialsForm").hidden=true;renderBoard();showToast("Saved to the booth board!");
 });
+/* booth display: fullscreen for the big screen, F key or button */
+function toggleFullscreen(){
+  if(document.fullscreenElement)document.exitFullscreen();
+  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();
+}
+$("fsBtn").addEventListener("click",toggleFullscreen);
+document.addEventListener("fullscreenchange",()=>{
+  const on=!!document.fullscreenElement;
+  $("fsBtn").textContent=on?"⛶ Exit fullscreen":"⛶ Fullscreen";
+  $("fsBtn").setAttribute("aria-pressed",on);
+});
 $("startBtn").addEventListener("click",start);
 $("overlayBtn").addEventListener("click",()=>{if(state==="paused")pauseToggle();else start();});
 $("pauseBtn").addEventListener("click",pauseToggle);
@@ -268,6 +284,7 @@ document.addEventListener("keydown",e=>{
   if(e.target&&e.target.tagName==="INPUT")return;
   if(e.code==="Space"&&(state==="idle"||state==="done")){e.preventDefault();start();}
   if(e.key.toLowerCase()==="p")pauseToggle();
+  if(e.key.toLowerCase()==="f")toggleFullscreen();
 });
 render();renderBoard();
 </script>

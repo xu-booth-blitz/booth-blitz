@@ -13,7 +13,7 @@ Open `index.html` in any modern browser. No build step, no dependencies, no acco
 - 3-2-1-GO countdown, floating score popups, hit bursts, miss feedback
 - Rank screen (S/A/B/C/D) with score, hits, accuracy, best streak and gold count — plus a ★ NEW BEST ★ badge when you beat yourself
 - **Booth leaderboard:** save your 3-letter initials to a local Top-5 board and challenge the queue
-- Mouse, touch and keyboard (Space to start, P to pause); pause overlay and mute built in; respects `prefers-reduced-motion`
+- Mouse, touch and keyboard (Space to start, P to pause, F for booth fullscreen); pause overlay and mute built in; respects `prefers-reduced-motion`; final rank announced via `aria-live`
 - Best score and leaderboard persist locally in the browser (`localStorage`)
 
 ## Why it fits a booth
@@ -27,7 +27,7 @@ Vanilla HTML/CSS/JavaScript in one self-contained file (~19 KB). Game feel comes
 ## Status
 Prepared for the Cloud9 x JetBrains Hackathon 2026, Category 3 (Event Mini Game). Not yet submitted.
 
-**Pending before submission:** the project must genuinely be opened/continued in a JetBrains IDE (trial codes are issued after hackathon registration) and the AI-workflow write-up completed from that real session. That section is intentionally left blank until then — no JetBrains use is claimed yet.
+**JetBrains session:** the project was opened and genuinely continued in JetBrains WebStorm 2026.3.2 (30-day trial activated Dec 29, 2026, valid through Jan 27, 2027). The booth fullscreen mode (button + F key), the `aria-live` rank announcement, and the fix for settlement elements leaking onto the start screen were edited in WebStorm; see `webstorm-session.png` and `.idea/`. The full headless assertion suite (countdown, hits, decoy, pause, finish, leaderboard, no start-screen residue, F-key fullscreen) passes after those edits. Playable demo: https://xu-booth-blitz.github.io/booth-blitz/
 
 ## License
 MIT — see `LICENSE`. All names, artwork and presentation are original.
