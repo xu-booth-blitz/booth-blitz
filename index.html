@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booth Blitz — 45-Second Aim Arena</title>
+<meta name="description" content="A 45-second booth-ready aim game. One tap, big targets, instant rank.">
+<style>
+  :root{--bg:#070b18;--panel:#101830;--line:#26356b;--text:#f4f7ff;--muted:#a9b6dd;--cyan:#39d5ff;--pink:#ff4d8d;--gold:#ffd166;--green:#3dff9e}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#1b2a63,transparent),var(--bg);color:var(--text);user-select:none}
+  main{max-width:980px;margin:0 auto;padding:20px}
+  header{display:flex;justify-content:space-between;gap:16px;align-items:end;flex-wrap:wrap}
+  h1{font-size:clamp(30px,5vw,52px);margin:0;letter-spacing:.5px} h1 span{color:var(--cyan)}
+  .sub{color:var(--muted);margin:6px 0 0;max-width:640px;line-height:1.5}
+  .hud{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:18px 0 10px}
+  .card{background:rgba(16,24,48,.9);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;transition:border-color .2s}
+  .card b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.card small{color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+  .card.low{border-color:var(--pink);animation:pulse .5s infinite alternate}
+  .card.low b{color:var(--pink)}
+  @keyframes pulse{from{box-shadow:0 0 0 rgba(255,77,141,0)}to{box-shadow:0 0 18px rgba(255,77,141,.55)}}
+  #timebar{height:8px;border-radius:99px;background:#16224d;overflow:hidden;margin-bottom:12px}
+  #timefill{height:100%;width:100%;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:99px;transition:width .1s linear}
+  #timefill.low{background:linear-gradient(90deg,var(--pink),var(--gold))}
+  #arena{position:relative;height:min(58vh,520px);min-height:360px;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:linear-gradient(rgba(57,213,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(57,213,255,.06) 1px,transparent 1px),#0a1126;background-size:44px 44px;cursor:crosshair;touch-action:manipulation}
+  .target{position:absolute;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #fff3;cursor:pointer;animation:pop .16s ease-out;box-shadow:0 0 24px currentColor;padding:0}
+  .target::after{content:"";position:absolute;inset:32%;border-radius:50%;background:#fff}
+  .normal{background:radial-gradient(circle,var(--cyan),#1769ff);color:var(--cyan)}
+  .gold{background:radial-gradient(circle,#fff2b0,var(--gold));color:var(--gold)}
+  .bomb{background:radial-gradient(circle,#5b1028,#16040c);color:var(--pink);border-color:var(--pink)}
+  .bomb::after{content:"✕";inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);background:none;color:var(--pink);font-weight:900;font-size:22px}
+  @keyframes pop{from{scale:.4;opacity:.2}to{scale:1;opacity:1}}
+  .popup{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:22px;pointer-events:none;z-index:3;text-shadow:0 2px 10px #000;animation:rise .8s ease-out forwards}
+  @keyframes rise{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-56px}}
+  .burst{position:absolute;border:3px solid currentColor;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;animation:burst .38s ease-out forwards}
+  @keyframes burst{from{width:14px;height:14px;opacity:.95}to{width:110px;height:110px;opacity:0}}
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,8,20,.74);backdrop-filter:blur(3px);text-align:center;padding:24px;z-index:5;overflow:auto}
+  .overlay[hidden]{display:none}
+  .overlay h2{font-size:clamp(28px,5vw,46px);margin:0 0 10px}
+  .overlay h2.count{font-size:clamp(72px,14vw,130px);color:var(--cyan);margin:0}
+  .overlay p{color:var(--muted);line-height:1.6;max-width:560px;margin:0 auto}
+  .rankletter{font-size:clamp(64px,12vw,110px);font-weight:900;line-height:1;color:var(--gold);text-shadow:0 0 34px rgba(255,209,102,.5)}
+  .newbest{display:inline-block;background:var(--gold);color:#221a00;font-weight:900;border-radius:99px;padding:4px 14px;margin:8px 0}
+  .stats{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+  .stats div b{display:block;font-size:24px}.stats div small{color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-size:11px}
+  .board{margin:14px auto 4px;max-width:320px;text-align:left}
+  .board h3{margin:0 0 8px;text-align:center;letter-spacing:.14em;font-size:13px;color:var(--muted)}
+  .board ol{margin:0;padding:0;list-style:none}
+  .board li{display:flex;justify-content:space-between;padding:6px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:rgba(16,24,48,.85);font-variant-numeric:tabular-nums}
+  .board li.me{border-color:var(--gold);color:var(--gold)}
+  .initials{display:flex;gap:8px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+  .initials input{width:110px;text-align:center;font-size:22px;font-weight:900;letter-spacing:.35em;text-transform:uppercase;background:#0a1126;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .attract{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .attract i{position:absolute;border-radius:50%;opacity:.35;animation:float 5s ease-in-out infinite alternate}
+  @keyframes float{from{transform:translateY(-14px)}to{transform:translateY(18px)}}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;justify-content:center}
+  header .row{margin-top:0}
+  button{border:0;border-radius:12px;padding:13px 20px;font-weight:800;font-size:16px;cursor:pointer;background:var(--cyan);color:#04101c}
+  button:disabled{opacity:.45;cursor:default}
+  button.secondary{background:#1a2750;color:var(--text);border:1px solid var(--line)}
+  button:focus-visible,.target:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);margin-top:12px}.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+  #toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:#000a;border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-weight:800;z-index:4;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+  @media(max-width:680px){.hud{grid-template-columns:repeat(3,1fr)}#arena{min-height:420px}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>BOOTH <span>BLITZ</span></h1><p class="sub">A 45-second aim arena built for event booths: one tap to start, big targets, instant rank. Hit blue targets, chase gold, never touch the ✕ decoys.</p></div>
+    <div class="row"><button id="startBtn">▶ Start run</button><button id="pauseBtn" class="secondary" disabled>Pause</button><button id="soundBtn" class="secondary" aria-pressed="true">Sound: on</button></div>
+  </header>
+
+  <section class="hud" aria-label="Game status">
+    <div class="card" id="timeCard"><small>Time</small><b id="time">45.0</b></div>
+    <div class="card"><small>Score</small><b id="score">0</b></div>
+    <div class="card"><small>Combo</small><b id="combo">×1</b></div>
+    <div class="card"><small>Accuracy</small><b id="accuracy">—</b></div>
+    <div class="card"><small>Best</small><b id="best">0</b></div>
+  </section>
+  <div id="timebar" aria-hidden="true"><div id="timefill"></div></div>
+
+  <section id="arena" aria-label="Aim arena">
+    <div id="toast" role="status"></div>
+    <div class="overlay" id="overlay">
+      <div class="attract" id="attract" aria-hidden="true"></div>
+      <div id="overlayBody">
+        <div class="rankletter" id="rankLetter" hidden>S</div>
+        <h2 id="overlayTitle">Ready?</h2>
+        <div class="newbest" id="newBest" hidden>★ NEW BEST ★</div>
+        <p id="overlayText">Blue = 100 pts · Gold = 300 pts · ✕ decoy = −250 pts and combo reset. Targets shrink and speed up as the clock falls. Mouse, touch and keyboard friendly.</p>
+        <div class="stats" id="stats" hidden>
+          <div><b id="stScore">0</b><small>Score</small></div>
+          <div><b id="stHits">0</b><small>Hits</small></div>
+          <div><b id="stAcc">—</b><small>Accuracy</small></div>
+          <div><b id="stStreak">0</b><small>Best streak</small></div>
+          <div><b id="stGold">0</b><small>Gold</small></div>
+        </div>
+        <form class="initials" id="initialsForm" hidden>
+          <input id="initialsInput" maxlength="3" autocomplete="off" aria-label="Your initials, up to 3 letters" placeholder="ABC">
+          <button type="submit">Save to board</button>
+        </form>
+        <div class="board" id="board" hidden><h3>🏆 BOOTH LEADERBOARD</h3><ol id="boardList"></ol></div>
+        <div class="row"><button id="overlayBtn">Start 45-second run</button></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="legend"><span><i class="dot" style="background:var(--cyan)"></i>Target +100</span><span><i class="dot" style="background:var(--gold)"></i>Gold +300</span><span><i class="dot" style="background:var(--pink)"></i>Decoy −250</span><span>Combo bonus: every 5-hit streak adds +50 per hit.</span><span>Keys: Space start · P pause</span></div>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const arena=$("arena"),overlay=$("overlay"),toast=$("toast");
+const DURATION=45000;
+let state="idle",score=0,hits=0,shots=0,streak=0,maxStreak=0,goldHits=0;
+let best=+(localStorage.getItem("boothBlitzBest")||0);
+let board=[];try{board=JSON.parse(localStorage.getItem("boothBlitzBoard")||"[]");}catch(e){board=[];}
+let endAt=0,remaining=DURATION,spawnTimer=null,countTimer=null,raf=null,sound=true,audio=null,targets=new Set(),lastTickSec=-1,savedEntry=null;
+$("best").textContent=best;
+/* attract-mode dots behind the start overlay */
+(function(){const box=$("attract"),cols=["#39d5ff","#ffd166","#ff4d8d","#3dff9e"];
+for(let i=0;i<14;i++){const d=document.createElement("i"),s=14+Math.random()*46;
+d.style.cssText=`left:${Math.random()*94}%;top:${Math.random()*88}%;width:${s}px;height:${s}px;background:radial-gradient(circle,${cols[i%4]},transparent 70%);animation-delay:${(Math.random()*3).toFixed(2)}s`;
+box.appendChild(d);}})();
+function beep(freq,dur=.07,type="sine",gain=.05){if(!sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+dur);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+dur);}catch(e){}}
+function jingle(notes){notes.forEach((n,i)=>setTimeout(()=>beep(n,.16,"triangle",.06),i*130));}
+function showToast(msg){toast.textContent=msg;toast.style.opacity=1;clearTimeout(showToast.t);showToast.t=setTimeout(()=>toast.style.opacity=0,900);}
+function multiplier(){return 1+Math.floor(streak/5);}
+function render(){
+  $("score").textContent=score;$("combo").textContent="×"+multiplier();
+  $("accuracy").textContent=shots?Math.round(hits/shots*100)+"%":"—";
+  $("time").textContent=Math.max(0,remaining/1000).toFixed(1);
+  $("best").textContent=best;
+  const frac=Math.max(0,remaining/DURATION);
+  $("timefill").style.width=(frac*100)+"%";
+  const low=state==="playing"&&remaining<=10000;
+  $("timefill").className=low?"low":"";$("timeCard").className="card"+(low?" low":"");
+}
+function renderBoard(){
+  const list=$("boardList");list.innerHTML="";
+  board.slice(0,5).forEach((e,i)=>{const li=document.createElement("li");
+    if(savedEntry&&e===savedEntry)li.className="me";
+    const s=document.createElement("span");s.textContent=(i+1)+". "+e.name;
+    const b=document.createElement("b");b.textContent=e.score;
+    li.appendChild(s);li.appendChild(b);list.appendChild(li);});
+  $("board").hidden=board.length===0;
+}
+function clearTargets(){targets.forEach(t=>{clearTimeout(t._timer);t.remove();});targets.clear();}
+function fx(x,y,text,color){
+  const p=document.createElement("div");p.className="popup";p.textContent=text;p.style.color=color;
+  p.style.left=x+"px";p.style.top=y+"px";arena.appendChild(p);setTimeout(()=>p.remove(),820);
+  const b=document.createElement("div");b.className="burst";b.style.color=color;
+  b.style.left=x+"px";b.style.top=y+"px";arena.appendChild(b);setTimeout(()=>b.remove(),400);
+}
+function spawn(){
+  if(state!=="playing")return;
+  const elapsed=DURATION-remaining,level=Math.min(1,elapsed/DURATION);
+  const roll=Math.random(),kind=roll<.14?"bomb":roll<.30?"gold":"normal";
+  const size=Math.round((kind==="gold"?54:72)-level*24);
+  const el=document.createElement("button");
+  el.className="target "+kind;el.type="button";
+  el.setAttribute("aria-label",kind==="bomb"?"Decoy, do not hit":kind+" target");
+  el.style.width=el.style.height=size+"px";
+  const pad=size/2+8,w=arena.clientWidth,h=arena.clientHeight;
+  el.style.left=(pad+Math.random()*Math.max(1,w-pad*2))+"px";
+  el.style.top=(pad+Math.random()*Math.max(1,h-pad*2))+"px";
+  el.addEventListener("pointerdown",ev=>{ev.stopPropagation();hit(el,kind);});
+  arena.appendChild(el);targets.add(el);
+  const life=1150-level*450;
+  el._timer=setTimeout(()=>{if(targets.has(el)){targets.delete(el);el.remove();if(kind!=="bomb"&&streak>0){streak=0;render();}}},life);
+  spawnTimer=setTimeout(spawn,Math.max(330,760-level*380));
+}
+function hit(el,kind){
+  if(state!=="playing"||!targets.has(el))return;
+  clearTimeout(el._timer);targets.delete(el);
+  const x=parseFloat(el.style.left),y=parseFloat(el.style.top);el.remove();shots++;
+  if(kind==="bomb"){score=Math.max(0,score-250);streak=0;beep(130,.18,"sawtooth",.07);fx(x,y,"−250","#ff4d8d");showToast("Decoy! −250");}
+  else{hits++;streak++;maxStreak=Math.max(maxStreak,streak);
+    if(kind==="gold")goldHits++;
+    const pts=(kind==="gold"?300:100)+(multiplier()-1)*50;score+=pts;
+    beep((kind==="gold"?1180:700)+Math.min(streak,20)*18,.07,"sine",.05);
+    fx(x,y,"+"+pts,kind==="gold"?"#ffd166":"#39d5ff");
+    if(streak>0&&streak%10===0)showToast("🔥 "+streak+"-hit streak! Combo ×"+multiplier());}
+  render();
+}
+arena.addEventListener("pointerdown",ev=>{
+  if(state!=="playing")return;
+  shots++;if(streak>=5)showToast("Miss — combo lost");streak=0;
+  const r=arena.getBoundingClientRect();fx(ev.clientX-r.left,ev.clientY-r.top,"MISS","#a9b6dd");beep(220,.05,"square",.025);render();
+});
+arena.addEventListener("contextmenu",e=>e.preventDefault());
+function tick(){
+  if(state!=="playing")return;
+  remaining=endAt-performance.now();
+  const sec=Math.ceil(remaining/1000);
+  if(sec<=5&&sec>0&&sec!==lastTickSec){lastTickSec=sec;beep(980,.06,"square",.04);}
+  if(remaining<=0){remaining=0;finish();return;}
+  render();raf=requestAnimationFrame(tick);
+}
+function resetRun(){
+  clearTargets();clearTimeout(spawnTimer);clearInterval(countTimer);cancelAnimationFrame(raf);
+  score=hits=shots=streak=maxStreak=goldHits=0;remaining=DURATION;lastTickSec=-1;savedEntry=null;
+  $("rankLetter").hidden=true;$("newBest").hidden=true;$("stats").hidden=true;$("initialsForm").hidden=true;
+  render();
+}
+function start(){
+  resetRun();state="countdown";
+  overlay.hidden=false;$("board").hidden=true;$("overlayBtn").hidden=true;
+  $("pauseBtn").disabled=true;$("startBtn").textContent="↻ Restart";
+  const title=$("overlayTitle");title.className="count";
+  $("overlayText").textContent="Get ready… blue +100 · gold +300 · ✕ decoy −250";
+  let n=3;title.textContent=n;beep(660,.09,"square",.05);
+  countTimer=setInterval(()=>{
+    n--;
+    if(n>0){title.textContent=n;beep(660,.09,"square",.05);}
+    else{clearInterval(countTimer);title.textContent="GO!";beep(1180,.16,"square",.06);
+      setTimeout(()=>{if(state!=="countdown")return;
+        state="playing";overlay.hidden=true;title.className="";$("overlayBtn").hidden=false;
+        endAt=performance.now()+DURATION;$("pauseBtn").disabled=false;$("pauseBtn").textContent="Pause";
+        spawn();tick();},420);}
+  },620);
+}
+function pauseToggle(){
+  if(state==="playing"){state="paused";remaining=endAt-performance.now();
+    clearTimeout(spawnTimer);cancelAnimationFrame(raf);targets.forEach(t=>clearTimeout(t._timer));
+    $("pauseBtn").textContent="Resume";
+    $("overlayTitle").textContent="Paused";$("overlayText").textContent="Take a breath. The clock is stopped.";
+    $("overlayBtn").textContent="Resume";overlay.hidden=false;render();}
+  else if(state==="paused"){state="playing";endAt=performance.now()+remaining;
+    $("pauseBtn").textContent="Pause";overlay.hidden=true;clearTargets();spawn();tick();}
+}
+function rank(s){return s>=6500?["S","Booth Legend"]:s>=5000?["A","Sharpshooter"]:s>=3500?["B","Contender"]:s>=2000?["C","Warming Up"]:["D","Rookie Run"];}
+function qualifies(s){return s>0&&(board.length<5||s>board[board.length-1].score);}
+function finish(){
+  state="done";clearTimeout(spawnTimer);cancelAnimationFrame(raf);clearTargets();
+  const isBest=score>best;best=Math.max(best,score);
+  localStorage.setItem("boothBlitzBest",best);render();
+  const [letter,label]=rank(score);
+  $("rankLetter").textContent=letter;$("rankLetter").hidden=false;
+  $("overlayTitle").textContent=label;
+  $("newBest").hidden=!isBest;
+  $("overlayText").textContent="Screenshot your rank, save your initials, or run it back.";
+  $("stScore").textContent=score;$("stHits").textContent=hits;
+  $("stAcc").textContent=shots?Math.round(hits/shots*100)+"%":"—";
+  $("stStreak").textContent=maxStreak;$("stGold").textContent=goldHits;
+  $("stats").hidden=false;
+  $("initialsForm").hidden=!qualifies(score);
+  if(qualifies(score))$("initialsInput").value="";
+  renderBoard();
+  $("overlayBtn").textContent="Play again";overlay.hidden=false;$("pauseBtn").disabled=true;
+  jingle(letter==="S"||letter==="A"?[784,988,1175,1568]:[587,740,880]);
+}
+$("initialsForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=($("initialsInput").value||"YOU").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,3)||"YOU";
+  savedEntry={name,score};board.push(savedEntry);
+  board.sort((a,b)=>b.score-a.score);board=board.slice(0,5);
+  localStorage.setItem("boothBlitzBoard",JSON.stringify(board));
+  $("initialsForm").hidden=true;renderBoard();showToast("Saved to the booth board!");
+});
+$("startBtn").addEventListener("click",start);
+$("overlayBtn").addEventListener("click",()=>{if(state==="paused")pauseToggle();else start();});
+$("pauseBtn").addEventListener("click",pauseToggle);
+$("soundBtn").addEventListener("click",e=>{sound=!sound;e.target.textContent="Sound: "+(sound?"on":"off");e.target.setAttribute("aria-pressed",sound);});
+document.addEventListener("keydown",e=>{
+  if(e.target&&e.target.tagName==="INPUT")return;
+  if(e.code==="Space"&&(state==="idle"||state==="done")){e.preventDefault();start();}
+  if(e.key.toLowerCase()==="p")pauseToggle();
+});
+render();renderBoard();
+</script>
+</body>
+</html>
